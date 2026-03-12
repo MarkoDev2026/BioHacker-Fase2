@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>BioHacker - Panel de Control</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h2 { color: #333; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; }
+        .formulario { background: #e0e7ff; padding: 15px; border-radius: 8px; margin-bottom: 30px; }
+        input, button { padding: 10px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { background: #4f46e5; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #4338ca; }
+        .btn-danger { background: #ef4444; } .btn-danger:hover { background: #dc2626; }
+        .btn-edit { background: #f59e0b; } .btn-edit:hover { background: #d97706; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #4f46e5; color: white; }
+        #form-edicion { display: none; background: #fef3c7; padding: 15px; border-radius: 8px; margin-top: 20px;}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>➕ Agregar Nuevo Registro</h2>
+    <div class="formulario">
+        <form action="http://localhost:5000/guardar" method="POST">
+            <label>Fecha:</label> <input type="date" name="fecha" required>
+            <label>Horas de Sueño:</label> <input type="number" step="0.1" name="horas_sueno" required>
+            <label>Nivel de Estrés (1-10):</label> <input type="number" name="nivel_estres" min="1" max="10" required>
+            <button type="submit">Guardar Dato</button>
+        </form>
+    </div>
+
+    <h2>📊 Mis Registros Activos</h2>
+    <button onclick="cargarDatos()" style="background:#10b981;">🔄 Cargar / Actualizar Tabla</button>
+    <table id="tabla-datos">
+        <thead>
+            <tr>
+                <th>ID</th> <th>Fecha</th> <th>Sueño (hrs)</th> <th>Estrés</th> <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="cuerpo-tabla">
+            <!-- Los datos se inyectarán aquí con Javascript -->
+        </tbody>
+    </table>
+
+    <div id="form-edicion">
+        <h3>✏️ Editando Registro ID: <span id="span-id"></span></h3>
+        <form action="http://localhost:5000/api/actualizar" method="POST">
+            <input type="hidden" name="id_editar" id="input-id-editar">
+            <label>Nuevas Horas de Sueño:</label> <input type="number" step="0.1" name="horas_editar" required>
+            <label>Nuevo Nivel de Estrés:</label> <input type="number" name="estres_editar" min="1" max="10" required>
+            <button type="submit" class="btn-edit">💾 Guardar Cambios</button>
+            <button type="button" onclick="document.getElementById('form-edicion').style.display='none'">❌ Cancelar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function cargarDatos() {
+        fetch('http://localhost:5000/api/registros')
+            .then(respuesta => respuesta.json())
+            .then(datos => {
+                let cuerpo = document.getElementById('cuerpo-tabla');
+                cuerpo.innerHTML = ''; // Limpiar la tabla antes de llenarla
+                
+                datos.forEach(dato => {
+                    cuerpo.innerHTML += `
+                        <tr>
+                            <td>${dato.id}</td> <td>${dato.fecha}</td> <td>${dato.horas}</td> <td>${dato.estres}</td>
+                            <td>
+                                <button class="btn-edit" onclick="abrirEdicion(${dato.id})">Editar</button>
+                                <form action="http://localhost:5000/api/inhabilitar" method="POST" style="display:inline;">
+                                    <input type="hidden" name="id_borrar" value="${dato.id}">
+                                    <button type="submit" class="btn-danger" onclick="return confirm('¿Seguro que deseas ocultar este registro?')">Borrar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    function abrirEdicion(id) {
+        document.getElementById('form-edicion').style.display = 'block';
+        document.getElementById('span-id').innerText = id;
+        document.getElementById('input-id-editar').value = id;
+    }
+
+    // Cargar la tabla automáticamente cuando se abre la página
+    window.onload = cargarDatos;
+</script>
+
+</body>
+</html>
